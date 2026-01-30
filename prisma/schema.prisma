@@ -1,0 +1,79 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+generator client_py {
+  provider             = "prisma-client-py"
+  recursive_type_depth = 5
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  balance   Float    @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  portfolio    Portfolio[]
+  transactions Transaction[]
+  watchlist    Watchlist[]
+  limitOrders  LimitOrder[]
+}
+
+model Portfolio {
+  id        String   @id @default(uuid())
+  userId    String
+  symbol    String
+  quantity  Int
+  avgPrice  Float
+  type      String   @default("LONG") // LONG or SHORT
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([userId, symbol, type])
+}
+
+model Transaction {
+  id        String   @id @default(uuid())
+  userId    String
+  symbol    String
+  type      String   // BUY, SELL, SHORT, COVER, DEPOSIT, WITHDRAW, LIMIT_BUY, LIMIT_SELL
+  quantity  Int
+  price     Float
+  date      DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model Watchlist {
+  id     String @id @default(uuid())
+  userId String
+  symbol String
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([userId, symbol])
+}
+
+model LimitOrder {
+  id         String   @id @default(uuid())
+  userId     String
+  symbol     String
+  type       String   // BUY, SELL, STOP_LOSS
+  quantity   Int
+  limitPrice Float?   // Optional now, as Stop Loss might not have it (though usually does for Stop Limit)
+  stopPrice  Float?   // For Stop Loss
+  status     String   @default("PENDING") // PENDING, EXECUTED, CANCELLED
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+}
